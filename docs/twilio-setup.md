@@ -17,7 +17,7 @@ Don't try to run the companion on the free trial. A trial account can only text 
 
 ## 2. Buy a phone number
 
-1. In the Console go to **Phone Numbers → Manage → Buy a number**.
+1. On the Console home page click **Buy a number** (or the **Phone numbers** button at the top right).
 2. Country: United States. Tick **Voice** and **SMS**.
 3. Search by her area code if you can. A local-looking number is more likely to be answered.
 4. Buy it. Local numbers cost about a dollar or two a month.
@@ -28,7 +28,7 @@ This number is your `TWILIO_PHONE_NUMBER`. Save it in her phone under the compan
 
 Calls use a Twilio feature called **ConversationRelay**, which turns her speech into text and the companion's words into a voice. It is off until you accept Twilio's AI terms:
 
-1. Go to **Voice → Settings** (on some accounts: Communications → Voice → Settings), then the **General** or **Privacy & Security** tab.
+1. In the left menu open **Communications → Voice → Settings**, then the **Privacy & Security** tab (on older accounts, **General**).
 2. Turn on **Predictive and Generative AI/ML Features Addendum**.
 3. Click **Save**.
 
@@ -36,16 +36,16 @@ If you skip this, every call fails with Twilio error **95250**.
 
 ## 4. Copy your credentials into the companion
 
-On the Console's home page, under **Account Info**, you'll find:
+On the Console's home page, in the box named after your account:
 
 - **Account SID** (starts with `AC`) → `TWILIO_ACCOUNT_SID`
-- **Auth Token** (click to reveal) → `TWILIO_AUTH_TOKEN`
+- Click **API keys & auth tokens** underneath it and reveal the **Auth Token** → `TWILIO_AUTH_TOKEN`
 
 Enter these, with `TWILIO_PHONE_NUMBER` and `PUBLIC_URL`, in your host's environment settings and restart the companion. Treat the Auth Token like a password.
 
 ## 5. Point the number at the companion
 
-1. Go to **Phone Numbers → Manage → Active numbers** and click your number.
+1. Click **Phone numbers** at the top right of the home page (or **Communications → Phone Numbers → Active numbers** in the left menu) and click your number.
 2. Under **Voice Configuration**, set **A call comes in** to *Webhook*, URL `https://YOUR-ADDRESS/voice`, method *HTTP POST*.
 3. Under **Messaging Configuration**, set **A message comes in** to *Webhook*, URL `https://YOUR-ADDRESS/sms`, method *HTTP POST*.
 4. Click **Save configuration**.
@@ -58,7 +58,7 @@ The address must match `PUBLIC_URL` exactly: same `https://`, same spelling, no 
 
 US mobile carriers block texts from unregistered numbers, so texting needs one more step, called **A2P 10DLC registration**. As an individual you register as a **Sole Proprietor**:
 
-1. Go to **Messaging → Regulatory Compliance → A2P 10DLC** (or open your phone number and follow the registration prompt).
+1. Twilio offers to walk you through this right after you buy the number. To come back to it later, look under **Communications → Messaging** for **Regulatory Compliance → A2P 10DLC**.
 2. **Register a brand** and choose **Sole Proprietor**. This option is for individuals without a business tax ID (EIN). You give your name, address, email, and a mobile number, which Twilio verifies with a texted code.
 3. **Register a campaign.** Describe it truthfully. For example:
    - *Description:* "Personal companion messages to one family member, my mother, who has agreed to receive them: daily check-ins, conversation, and reminders."
