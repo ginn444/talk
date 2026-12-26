@@ -202,3 +202,18 @@ test('STOP is not conversation: family is told that texts are now blocked', asyn
   await companion.settled();
   assert.equal(anthropic.requests.length, 1);
 });
+
+test('only recent conversation is kept; older talk is gone for good', () => {
+  const { store } = setup();
+  for (let i = 0; i < 130; i++) store.addMessage({ channel: 'text', role: i % 2 ? 'assistant' : 'user', text: `message ${i}` });
+  assert.equal(store.state.messages.length, 100);
+  assert.equal(store.state.messages[0].text, 'message 30');
+});
+
+test('alerts to family are not routed through the erase-on-delivery path, texts to her are', async () => {
+  const { companion, telephony } = setup();
+  await companion.alertFamily({ urgency: 'concern', message: 'She feels dizzy.' });
+  assert.deepEqual(telephony.eraseRequested, []);
+  await companion.textMom('Good morning, Ruth.');
+  assert.deepEqual(telephony.eraseRequested, ['Good morning, Ruth.']);
+});

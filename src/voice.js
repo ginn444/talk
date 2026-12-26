@@ -160,7 +160,6 @@ export class CallSession {
     const said = this.heard.join(' ');
     this.heard = [];
     this.store.addMessage({ channel: 'call', role: 'user', text: said });
-    this.log(`[call ← ${this.config.mom.name}] ${said}`);
 
     const turn = { abort: new AbortController(), spoken: '', cutOffAt: null };
     this.turn = turn;
@@ -196,7 +195,6 @@ export class CallSession {
 
     this.#send({ type: 'text', token: '', last: true });
     this.lastEntry = this.store.addMessage({ channel: 'call', role: 'assistant', text: result.text });
-    this.log(`[call → ${this.config.mom.name}] ${result.text}`);
     if (result.endCall) this.#endAfter(this.speakingTime(result.text));
     else this.#resetIdle(this.speakingTime(result.text));
   }

@@ -12,7 +12,8 @@ She needs nothing but the phone she already has.
 - **Is patient with memory.** It never says "you already told me that", never quizzes her, and mentions the day or date gently if she seems unsure.
 - **Remembers her.** It keeps notes (family names, favourite verses, her church) and uses them in later conversations.
 - **Sends your reminders word for word.** "Time for your morning pills" goes out exactly as you wrote it.
-- **Tells you when something is wrong.** If she mentions a fall, feeling ill, being frightened, or someone asking her for money, it texts you. If she hasn't answered anything in a day and a half, it texts you.
+- **Keeps her conversations private.** What she says stays between her and the companion. It is not shown to you, not written to logs, and not kept beyond the recent conversation.
+- **Tells you only when she needs help.** If she mentions a fall, feeling ill, being frightened, or someone asking her for money, it tells her it is letting you know, and texts you just that. If she hasn't answered anything in a day and a half, it texts you.
 - **Is honest.** It introduces itself as a computer companion you arranged. It never pretends to be a person, or you.
 
 ## Before you start: talk to her
@@ -109,7 +110,7 @@ Text these to the companion's number from `FAMILY_PHONE`:
 - **Emergencies:** it tells her to call 911 and texts you immediately. It cannot call 911 itself, and it is not a medical alert device. If she is at risk of falls, she still needs one.
 - **Scams:** it never asks for money or personal details, tells her not to act on any such request until she has spoken with you, and lets you know.
 - **Medicine:** it relays your reminders exactly and does not give medical advice.
-- **No secrets:** it tells her, if she asks, that you can read the conversations.
+- **Nothing behind her back:** the only thing ever passed to you is a safety alert, and the companion tells her when it sends one. If she asks whether her talks are private, it tells her exactly that.
 - **If the AI is unreachable,** scheduled check-ins and reminders still go out with simple fixed wording.
 - **If she texts STOP** (or UNSUBSCRIBE, CANCEL, END, QUIT), phone carriers block further texts to her. The companion tells you, and she can text START to undo it. Calls are unaffected.
 - **A quiet phone line** (she set the phone down) gets one "are you still there?", then a goodbye and a hang-up.
@@ -118,12 +119,22 @@ Text these to the companion's number from `FAMILY_PHONE`:
 
 Phone conversation depends on quick replies. Calls and texts both default to `claude-opus-5-6`. If the pause before the companion speaks feels long, set `VOICE_MODEL=claude-haiku-5-5`, which answers faster. If she is being cut off mid-sentence, raise `VOICE_PAUSE_MS`; ConversationRelay also has its own pause and interruption settings you can pass through `RELAY_EXTRA_ATTRIBUTES`.
 
-## Privacy
+## Her privacy
 
-- Conversations and notes are stored in one file, `companion.json`, in `DATA_DIR` on your server. Read it to see what they have talked about. Delete it to start fresh.
-- Her messages pass through Twilio (which keeps message logs) and Anthropic. The default model, Claude Opus 5.6, requires an Anthropic account with standard 30-day data retention.
-- Server logs include conversation text. Keep your hosting account private.
-- Nothing personal belongs in this repository. Names, numbers and keys live only in `.env` (ignored by git) or your host's settings.
+Her conversations are hers. The companion is built so that nobody, including you, is shown what she says:
+
+- **No transcripts for family.** There is no command or page that shows you her conversations. `STATUS` tells you only when she was last in touch and the last safety alert.
+- **Nothing in the logs.** The server log records that a text or call happened, never what was said.
+- **Erased from the phone company's records.** Each text to or from her is blanked in Twilio's message log once it has been delivered, so it cannot be read in the Twilio console. (A text whose delivery the carrier never confirms stays there until Twilio's own retention removes it.) The companion does not record calls.
+- **Short memory on purpose.** The server keeps the last 100 messages, so the companion can follow the thread, plus its notes about her (names, favourite hymns and the like). Older conversation is deleted for good.
+- **Safety is the one exception.** If she may be in danger or needs help, the companion tells her it is letting you know, and texts you only what you need in order to help.
+
+Two things this cannot do for you:
+
+- **The promise is yours to keep.** The companion tells her that you set this up to be private and do not read her conversations. The recent conversation and the notes have to exist in `companion.json` on your server for the companion to remember her, and whoever runs the server could open that file. Don't, and keep the hosting and Twilio accounts to yourself.
+- **Two companies handle her words in passing.** Twilio carries the texts and turns her speech into text during calls. Anthropic's Claude writes the replies; the default model, Claude Opus 5.6, requires an Anthropic account with standard 30-day data retention.
+
+Nothing personal belongs in this repository. Names, numbers and keys live only in `.env` (ignored by git) or your host's settings.
 
 ## What it costs
 

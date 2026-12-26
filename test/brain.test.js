@@ -46,6 +46,8 @@ test('a plain reply streams through and carries the persona', async () => {
   assert.deepEqual(request.betas, ['server-side-fallback-2026-07-01']);
   assert.match(request.system[0].text, /Ruth/);
   assert.match(request.system[0].text, /King James/);
+  assert.match(request.system[0].text, /Her conversations with you are her own/);
+  assert.match(request.system[0].text, /Nothing goes to Sam behind her back/);
   assert.ok(request.system[0].cache_control);
   assert.deepEqual(request.tools.map((t) => t.name), ['remember', 'alert_family']);
 });

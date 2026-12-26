@@ -6,7 +6,9 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 
-const MAX_MESSAGES = 2000;
+// Her conversations are private, so keep only what the companion needs to follow the thread.
+// Older talk is dropped for good; what matters long-term lives in the notes.
+const MAX_MESSAGES = 100;
 const MAX_NOTES = 200;
 const KEEP_FIRED_DAYS = 14;
 

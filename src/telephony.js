@@ -9,9 +9,20 @@ export class Telephony {
     this.client = twilio(config.twilio.accountSid, config.twilio.authToken);
   }
 
-  async sendSms(to, body) {
-    const message = await this.client.messages.create({ to, from: this.config.twilio.phone, body });
+  /** @param {{erase?: boolean}} [opts]  erase: have Twilio tell us when it is delivered, so the text can be wiped from its records */
+  async sendSms(to, body, { erase = false } = {}) {
+    const message = await this.client.messages.create({
+      to,
+      from: this.config.twilio.phone,
+      body,
+      ...(erase && { statusCallback: `${this.config.publicUrl}/sms/status` }),
+    });
     return message.sid;
+  }
+
+  /** Blank the text of a finished message in Twilio's own log, so it cannot be read in the Twilio console. */
+  async eraseMessageText(sid) {
+    await this.client.messages(sid).update({ body: '' });
   }
 
   /** Ring a phone; when it is answered Twilio fetches /voice and the conversation starts. */

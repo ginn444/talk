@@ -54,16 +54,17 @@ export class Companion {
     const label = urgency === 'emergency' ? `URGENT about ${mom.name}` : `About ${mom.name}`;
     const body = `${label}: ${message} (from ${companionName}, her companion)`;
     this.store.addAlert({ urgency, message });
-    this.log(`[alert:${urgency}] ${message}`);
+    this.log(`[alert:${urgency}] sent to family`);
     await this.telephony.sendSms(family.phone, body);
   }
 
   // ---- texting her ----
 
   async textMom(body) {
-    for (const part of splitForSms(body)) await this.telephony.sendSms(this.config.mom.phone, part);
+    // Her conversation is private: ask the phone company to erase each text from its records once delivered.
+    for (const part of splitForSms(body)) await this.telephony.sendSms(this.config.mom.phone, part, { erase: true });
     this.store.addMessage({ channel: 'text', role: 'assistant', text: body });
-    this.log(`[text → ${this.config.mom.name}] ${body}`);
+    this.log('[text →] sent');
   }
 
   /** She sent a text. Twilio is answered straight away; the reply follows as its own message. */
@@ -83,7 +84,7 @@ export class Companion {
       return;
     }
     this.store.addMessage({ channel: 'text', role: 'user', text });
-    this.log(`[text ← ${this.config.mom.name}] ${body}`);
+    this.log('[text ←] received');
 
     // People often send two or three texts in a row. Wait a moment, then answer them together.
     clearTimeout(this.replyTimer);

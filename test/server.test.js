@@ -12,7 +12,7 @@ async function start(options) {
   ctx.telephony.validateWebhook = (signature, url, params) =>
     twilio.validateRequest(AUTH_TOKEN, signature ?? '', url, params ?? {});
   const relay = new VoiceRelay({ config: ctx.config, companion: ctx.companion, log: ctx.log });
-  const { server } = createApp({ ...ctx, relay });
+  const { server } = createApp({ ...ctx, relay, eraseInboundAfterMs: 0 });
   await new Promise((r) => server.listen(0, r));
   const port = server.address().port;
 
@@ -201,4 +201,44 @@ test('a model failure mid-call is covered with a gentle line', async (t) => {
   await sleep(80);
   assert.match(spoken(call.received), /lost my train of thought/);
   call.ws.close();
+});
+
+test('her words are kept out of the server log and wiped from the phone company record', async (t) => {
+  const s = await start({
+    script: [
+      { text: 'I am so sorry about your knee.', tools: [{ name: 'remember', input: { note: 'Her knee has been hurting.' } }] },
+      { text: 'Is it any better today?' },
+    ],
+  });
+  t.after(s.stop);
+
+  await s.post('/sms', { From: s.config.mom.phone, Body: 'My knee hurts and I miss Harold', MessageSid: 'SMinbound1' });
+  await sleep(40);
+  await s.companion.settled();
+
+  // Nothing she said, nothing we said, and no note text appears in the logs.
+  const logs = s.logs.join('\n');
+  for (const secret of ['knee', 'Harold', 'sorry', 'better today']) assert.equal(logs.includes(secret), false, secret);
+
+  // Her incoming text is erased at Twilio; our reply is erased once Twilio says it was delivered.
+  assert.deepEqual(s.telephony.erased, ['SMinbound1']);
+  assert.equal(s.telephony.eraseRequested.length, 1);
+  await s.post('/sms/status', { MessageSid: 'SM1', MessageStatus: 'sent' });
+  await s.post('/sms/status', { MessageSid: 'SM1', MessageStatus: 'delivered' });
+  await sleep(10);
+  assert.deepEqual(s.telephony.erased, ['SMinbound1', 'SM1']);
+});
+
+test('what is said on a call stays out of the log too', async (t) => {
+  const s = await start({ script: [{ text: 'Tell me about your sister.' }] });
+  t.after(s.stop);
+  const xml = await (await s.post('/voice', { From: s.config.mom.phone, To: s.config.twilio.phone, Direction: 'inbound' })).text();
+  const call = await s.openRelay(xml);
+  call.send({ type: 'prompt', voicePrompt: 'My sister and I quarrelled', last: true });
+  await sleep(80);
+  call.ws.close();
+  await sleep(20);
+  const logs = s.logs.join('\n');
+  assert.equal(/quarrel|sister/.test(logs), false);
+  assert.match(logs, /\[call\] connected/);
 });

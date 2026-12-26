@@ -29,10 +29,16 @@ export function fakeTelephony() {
     sms: [],
     calls: [],
     failSms: false,
-    async sendSms(to, body) {
+    erased: [],
+    eraseRequested: [],
+    async sendSms(to, body, { erase = false } = {}) {
       if (this.failSms) throw new Error('carrier down');
       this.sms.push({ to, body });
+      if (erase) this.eraseRequested.push(body);
       return `SM${this.sms.length}`;
+    },
+    async eraseMessageText(sid) {
+      this.erased.push(sid);
     },
     async startCall(to, purpose) {
       this.calls.push({ to, purpose });

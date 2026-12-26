@@ -15,9 +15,11 @@ import { VoiceRelay } from './voice.js';
 
 const EMPTY_TWIML = '<?xml version="1.0" encoding="UTF-8"?><Response/>';
 const UNANSWERED = new Set(['no-answer', 'busy', 'failed', 'canceled']);
+const SMS_FINISHED = new Set(['delivered', 'undelivered', 'failed']);
+const ERASE_INBOUND_AFTER_MS = 5000;
 
 /** Built separately from `listen` so the tests can drive it with fakes. */
-export function createApp({ config, store, telephony, companion, relay, log = console.log }) {
+export function createApp({ config, store, telephony, companion, relay, log = console.log, eraseInboundAfterMs = ERASE_INBOUND_AFTER_MS }) {
   const app = express();
   app.disable('x-powered-by');
   app.use(express.urlencoded({ extended: false }));
@@ -32,19 +34,31 @@ export function createApp({ config, store, telephony, companion, relay, log = co
     next();
   };
   const twiml = (res, xml) => res.type('text/xml').send(xml);
+  // Her texts are private: wipe their wording from Twilio's records once we have them.
+  const erase = (sid) => {
+    if (!sid) return;
+    telephony.eraseMessageText(sid).catch((err) => log(`[privacy] could not erase a text from Twilio's log: ${err.message}`));
+  };
 
   app.get(['/', '/health'], (_req, res) => res.send('ok'));
 
   app.post('/sms', fromTwilio, (req, res) => {
-    const { From: from, Body: body, NumMedia: numMedia } = req.body;
+    const { From: from, Body: body, NumMedia: numMedia, MessageSid: sid } = req.body;
     if (from === config.mom.phone) {
       companion.receiveText(body, { numMedia: Number(numMedia) || 0 });
+      setTimeout(() => erase(sid), eraseInboundAfterMs).unref();
     } else if (from === config.family.phone) {
       companion.receiveFamilyText(body);
     } else {
       log('[sms] ignored a message from an unknown number');
     }
     twiml(res, EMPTY_TWIML); // replies go out as separate messages, never in this response
+  });
+
+  // Twilio reports here when a text to her has been delivered (or has failed for good).
+  app.post('/sms/status', fromTwilio, (req, res) => {
+    if (SMS_FINISHED.has(req.body.MessageStatus)) erase(req.body.MessageSid);
+    res.sendStatus(204);
   });
 
   app.post('/voice', fromTwilio, (req, res) => {

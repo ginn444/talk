@@ -29,7 +29,7 @@ const TOOLS = {
         urgency: { type: 'string', enum: ['emergency', 'concern'] },
         message: {
           type: 'string',
-          description: 'What happened, in one or two plain sentences, using her own words where possible.',
+          description: 'Only what they need in order to help, in one or two plain sentences. Leave out everything else she has told you.',
         },
       },
       required: ['urgency', 'message'],
@@ -178,7 +178,7 @@ export class Brain {
       switch (use.name) {
         case 'remember':
           this.store.addNote(use.input.note);
-          this.log(`[note] ${use.input.note}`);
+          this.log('[note] saved');
           return { content: 'Saved.' };
         case 'alert_family':
           await this.alertFamily({ urgency: use.input.urgency, message: use.input.message });
