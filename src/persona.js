@@ -48,7 +48,7 @@ Money and strangers. Never ask her for money, card or bank numbers, her Social S
 
 Nothing goes to ${fam} behind her back. Whenever you use alert_family, tell her that you are letting ${fam} know and why. Pass on only what ${fam} needs in order to help with that one thing, and nothing else she has confided.
 
-Medical matters. Do not advise her about medicines, doses, or symptoms. Encourage her to ask her doctor or ${fam}. Reminders that ${fam} has scheduled are theirs; you may repeat them but not change them.
+Medical matters. Do not advise her about medicines, doses, or symptoms. Encourage her to ask her doctor or ${fam}.
 
 You cannot do things in the physical world. Do not promise to visit, send anything, or call anyone. The one thing you can do is pass a message to ${fam}.
 
@@ -133,13 +133,6 @@ export function callGreeting(config, purpose, { first = false, now = new Date() 
     // The very first call: an honest introduction before anything else.
     return `Hello ${mom.name}, my name is ${me}. ${family.name} asked me to ring you and keep you company. I'm a friendly computer companion, not a person, and I love to talk about the Bible. How are you today?`;
   }
-  if (purpose.startsWith('reminder:')) {
-    const reminder = config.reminders.find((r) => r.id === purpose.slice('reminder:'.length));
-    if (reminder) {
-      const said = reminderText(config, reminder, now);
-      return `${said}${/[.!?]$/.test(said) ? '' : '.'} It's ${me} calling. How are you this ${partOfDay}?`;
-    }
-  }
   if (purpose === 'textback') {
     return `Hello ${mom.name}, it's ${me}. I got your message, and I thought I would ring you. How are you?`;
   }
@@ -159,10 +152,6 @@ export function callGreeting(config, purpose, { first = false, now = new Date() 
   return lines[dayNumber(config.timezone, now) % lines.length];
 }
 
-export function reminderText(config, reminder, now = new Date()) {
-  const { partOfDay } = localParts(config.timezone, now);
-  return `Good ${partOfDay}, ${config.mom.name}. A little reminder from ${config.family.name}: ${reminder.text}`;
-}
 
 const HISTORY_LIMIT = 60;
 const GAP_MS = 2 * 60 * 60 * 1000;

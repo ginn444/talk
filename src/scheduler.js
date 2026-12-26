@@ -27,17 +27,13 @@ export class Scheduler {
   /** Items due right now that have not gone out yet today. */
   due(now = new Date()) {
     const local = localParts(this.config.timezone, now);
-    const items = [
-      ...this.config.checkins.map((item) => ({ kind: 'checkin', item })),
-      ...this.config.reminders.map((item) => ({ kind: 'reminder', item })),
-    ];
-    return items
-      .filter(({ item }) => {
+    return this.config.checkins
+      .filter((item) => {
         if (item.days && !item.days.includes(local.weekday)) return false;
         const late = local.minutes - minutesOf(item.time);
         return late >= 0 && late <= this.catchUpMinutes;
       })
-      .map((entry) => ({ ...entry, key: `${local.date}|${entry.item.id}` }))
+      .map((item) => ({ item, key: `${local.date}|${item.id}` }))
       .filter(({ key }) => !this.store.hasFired(key));
   }
 
@@ -45,14 +41,13 @@ export class Scheduler {
     if (this.running) return; // a slow tick must not overlap the next one
     this.running = true;
     try {
-      for (const { kind, item, key } of this.due(now)) {
+      for (const { item, key } of this.due(now)) {
         // Record first: if sending fails she must not get the same message every 30 seconds.
         this.store.markFired(key, now.getTime());
         try {
-          if (kind === 'checkin') await this.companion.runCheckin(item, now);
-          else await this.companion.runReminder(item, now);
+          await this.companion.runCheckin(item, now);
         } catch (err) {
-          this.log(`[error] ${kind} at ${item.time} failed: ${err.message}`);
+          this.log(`[error] check-in at ${item.time} failed: ${err.message}`);
         }
       }
       const { minutes } = localParts(this.config.timezone, now);

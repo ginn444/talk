@@ -131,7 +131,6 @@ export async function main() {
   server.listen(config.port, () => {
     console.log(`${config.companionName} is up for ${config.mom.name} on port ${config.port} (${config.timezone}).`);
     console.log(`Check-ins: ${config.checkins.map((c) => `${c.time} ${c.channel}`).join(', ') || 'none'}`);
-    console.log(`Reminders: ${config.reminders.map((r) => `${r.time} "${r.text}"`).join(', ') || 'none'}`);
     console.log(`Texting: ${config.texting ? 'on' : 'off (phone calls only)'}`);
     // Wire the Twilio number to this server ourselves, then start reaching out.
     telephony

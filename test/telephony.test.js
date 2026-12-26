@@ -54,7 +54,7 @@ test('calls, spoken alerts, texts and erasing are requested as intended', async 
   const twilio = fakeTwilio(() => ({ sid: 'XX11111111111111111111111111111111' }));
   const telephony = new Telephony(config, { httpClient: twilio.httpClient });
 
-  await telephony.startCall(config.mom.phone, 'reminder:reminder-0-08:00', 2);
+  await telephony.startCall(config.mom.phone, 'text back', 2);
   await telephony.speakTo(config.family.phone, 'She fell & cannot get up.');
   await telephony.sendSms(config.mom.phone, 'Good morning', { erase: true });
   await telephony.sendSms(config.family.phone, 'About Ruth');
@@ -63,8 +63,8 @@ test('calls, spoken alerts, texts and erasing are requested as intended', async 
   const [call, alert, text, plain, erase] = twilio.requests;
   assert.match(call.uri, /\/Calls\.json$/);
   assert.equal(call.data.To, config.mom.phone);
-  assert.equal(call.data.Url, 'https://companion.example/voice?purpose=reminder%3Areminder-0-08%3A00&attempt=2');
-  assert.equal(call.data.StatusCallback, 'https://companion.example/voice/status?purpose=reminder%3Areminder-0-08%3A00&attempt=2');
+  assert.equal(call.data.Url, 'https://companion.example/voice?purpose=text%20back&attempt=2');
+  assert.equal(call.data.StatusCallback, 'https://companion.example/voice/status?purpose=text%20back&attempt=2');
   assert.equal(call.data.Timeout, 45);
 
   assert.equal(alert.data.To, config.family.phone);

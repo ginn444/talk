@@ -56,18 +56,6 @@ export function parseCheckins(raw) {
   });
 }
 
-/**
- * REMINDERS="08:00 daily: Time for your morning pills; 13:00 tue,thu: Bible study is at 2 today"
- * The wording after the colon is sent to her exactly as written.
- */
-export function parseReminders(raw) {
-  return splitEntries(raw).map((entry, i) => {
-    const m = /^(\S+(?:\s*[ap]m)?)\s*([^:]*):\s*(.+)$/is.exec(entry);
-    if (!m) throw new ConfigError(`REMINDERS: "${entry}" should look like "08:00 daily: Take your pills"`);
-    const at = parseTime(m[1], 'REMINDERS');
-    return { id: `reminder-${i}-${at}`, time: at, days: parseDays(m[2], 'REMINDERS'), text: m[3].trim() };
-  });
-}
 
 function splitEntries(raw) {
   return (raw ?? '').split(/[;\n]+/).map((s) => s.trim()).filter(Boolean);
@@ -137,7 +125,6 @@ export function loadConfig(env = process.env, { requireTelephony = true } = {}) 
     bibleTranslation: env.BIBLE_TRANSLATION?.trim() || 'King James Version',
     timezone: env.TIMEZONE?.trim() || 'America/Chicago',
     checkins: parseCheckins(env.CHECKINS ?? (texting ? '09:30 text; 14:00 call; 19:00 text' : '10:00 call; 15:00 call; 19:00 call')),
-    reminders: parseReminders(env.REMINDERS ?? ''),
     noContactAlertHours: number(env, 'NO_CONTACT_ALERT_HOURS', 36),
     maxCallMinutes: number(env, 'MAX_CALL_MINUTES', 45),
     voicePauseMs: number(env, 'VOICE_PAUSE_MS', 700),

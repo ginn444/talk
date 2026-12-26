@@ -1,7 +1,7 @@
 // The things the companion does: text her, call her, answer her texts,
-// deliver reminders, and tell family when something needs their attention.
+// and tell family when something needs their attention.
 
-import { checkinEvent, fallbackCheckin, reminderText, sanitizeInbound } from './persona.js';
+import { checkinEvent, fallbackCheckin, sanitizeInbound } from './persona.js';
 import { shortStamp } from './time.js';
 
 const RECENT_CHAT_MS = 30 * 60 * 1000;
@@ -154,22 +154,6 @@ export class Companion {
       this.log(`[error] check-in fell back to a plain greeting: ${err.message}`);
     }
     await this.textMom(text || fallbackCheckin(this.config, now));
-  }
-
-  async runReminder(reminder, now = new Date()) {
-    if (!this.config.texting) {
-      if (this.activeCalls > 0) {
-        // She is on the phone with us right now: wait until that call is over.
-        setTimeout(() => {
-          this.runReminder(reminder).catch((err) => this.log(`[error] reminder failed: ${err.message}`));
-        }, this.retryCallMs).unref?.();
-        return;
-      }
-      // Spoken as the first words of a call, exactly as written.
-      await this.callMom(`reminder:${reminder.id}`);
-      return;
-    }
-    await this.textMom(reminderText(this.config, reminder, now));
   }
 
   async callMom(purpose = 'checkin', attempt = 1) {

@@ -93,14 +93,6 @@ test('a check-in still goes out when the model is down', async () => {
   assert.equal(telephony.sms[0].body, "Good morning, Ruth. It's Henry, thinking of you. How are you feeling today?");
 });
 
-test('reminders go out word for word, on their days only', async () => {
-  const config = testConfig({ CHECKINS: '', REMINDERS: '09:30 mon: Take your morning pills; 09:30 tue: Trash day' });
-  const { companion, telephony, store, log } = setup({ config });
-  await new Scheduler({ config, store, companion, log }).tick(MONDAY_0930);
-  assert.deepEqual(telephony.sms.map((s) => s.body), ['Good morning, Ruth. A little reminder from Sam: Take your morning pills']);
-  assert.equal(store.state.messages[0].text, telephony.sms[0].body);
-});
-
 test('a failed send is not retried every tick', async () => {
   const { companion, telephony, store, config, logs, log } = setup();
   telephony.failSms = true;
@@ -109,7 +101,7 @@ test('a failed send is not retried every tick', async () => {
   telephony.failSms = false;
   await scheduler.tick(new Date(MONDAY_0930.getTime() + 60_000));
   assert.equal(telephony.sms.length, 0);
-  assert.ok(logs.some((l) => l.includes('[error] checkin at 09:30 failed')));
+  assert.ok(logs.some((l) => l.includes('[error] check-in at 09:30 failed')));
 });
 
 test('family is told once when she goes quiet, and again only after she resurfaces', async () => {

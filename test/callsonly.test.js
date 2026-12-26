@@ -44,31 +44,6 @@ test('the first call ever opens with an honest introduction', () => {
   assert.doesNotMatch(relay.twiml('checkin'), /my name is Henry/);
 });
 
-test('a reminder is spoken word for word as the opening of a call', async () => {
-  const config = callsOnly({ CHECKINS: '', REMINDERS: '09:30 daily: Time for your morning pills' });
-  const { companion, telephony, store, log } = setup({ config });
-  store.addMessage({ channel: 'call', role: 'user', text: 'hello', ts: MONDAY_0930.getTime() - 86_400_000 });
-  await new Scheduler({ config, store, companion, log }).tick(MONDAY_0930);
-  const [call] = telephony.calls;
-  assert.equal(call.purpose, `reminder:${config.reminders[0].id}`);
-  assert.equal(telephony.sms.length, 0);
-  assert.equal(
-    callGreeting(config, call.purpose, { now: MONDAY_0930 }),
-    "Good morning, Ruth. A little reminder from Sam: Time for your morning pills. It's Henry calling. How are you this morning?",
-  );
-});
-
-test('a reminder waits if she is already on the phone with the companion', async () => {
-  const config = callsOnly({ CHECKINS: '', REMINDERS: '09:30 daily: Take your pills' });
-  const { companion, telephony } = setup({ config, retryCallMs: 20 });
-  companion.activeCalls = 1;
-  await companion.runReminder(config.reminders[0]);
-  assert.equal(telephony.calls.length, 0);
-  companion.activeCalls = 0;
-  await sleep(40);
-  assert.equal(telephony.calls.length, 1);
-});
-
 test('an unanswered call is tried once more, and only once', async () => {
   const { companion, telephony, config } = setup({ config: callsOnly(), retryCallMs: 20 });
   await companion.callNotAnswered('checkin', 1);

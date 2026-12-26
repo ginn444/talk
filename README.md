@@ -12,7 +12,6 @@ She needs nothing but the phone she already has.
 - **Talks the way she likes.** Scripture in her translation, favourite hymns, memories, plenty of warmth, and one easy question at a time so she always has something to say next.
 - **Is patient with memory.** It never says "you already told me that", never quizzes her, and mentions the day or date gently if she seems unsure.
 - **Remembers her.** It keeps notes (family names, favourite verses, her church) and uses them in later conversations.
-- **Gives your reminders word for word.** "Time for your morning pills" is said exactly as you wrote it.
 - **Keeps her conversations private.** What she says stays between her and the companion. It is not shown to you, not written to logs, and not kept beyond the recent conversation.
 - **Tells you only when she needs help.** If she mentions a fall, feeling ill, being frightened, or someone asking her for money, it tells her it is letting you know, and phones you to say just that. If she hasn't answered anything in a day and a half, it lets you know.
 - **Is honest.** It introduces itself as a computer companion you arranged. It never pretends to be a person, or you.
@@ -27,15 +26,16 @@ An introduction from you is the difference between a welcome friend and a strang
 
 There are three things to get, and then one place to put them.
 
-### 1. A phone number (about 5 minutes)
+### 1. A phone number (about 10 minutes, plus a wait)
 
 In [Twilio](https://www.twilio.com), with a paid-up account:
 
-1. Click **Buy a number** and choose a US number with **Voice**. Use her area code if you can.
-2. Open **Communications → Voice → Settings → Privacy & Security**, turn on **Predictive and Generative AI/ML Features Addendum**, and save. This lets the companion speak and listen.
-3. Copy your **Account SID** and **Auth Token** (home page → **API keys & auth tokens**).
+1. Create the **Primary Compliance Profile** Twilio asks for, as an **Individual**: your name, date of birth and address. This is Twilio confirming who you are, and calls to US numbers can be blocked without it. Approval usually takes up to two days.
+2. Click **Buy a number** and choose a US number with **Voice**. Use her area code if you can.
+3. Open **Communications → Voice → Settings → Privacy & Security**, turn on **Predictive and Generative AI/ML Features Addendum**, and save. This lets the companion speak and listen.
+4. Copy your **Account SID** and **Auth Token** (home page → **API keys & auth tokens**).
 
-That is all you do in Twilio. You do **not** need the texting registration: phone calls work without it. You also don't type any web addresses into Twilio; the companion connects itself to the number when it starts.
+That is all you do in Twilio. You do **not** need the separate texting registration ("A2P 10DLC", "brand", "campaign"): phone calls work without it. You also don't type any web addresses into Twilio; the companion connects itself to the number when it starts.
 
 [docs/twilio-setup.md](docs/twilio-setup.md) has the same steps with more detail and a troubleshooting table.
 
@@ -97,7 +97,6 @@ All settings are environment variables. `.env.example` has every one with exampl
 | `TIMEZONE` | **Her** time zone, e.g. `America/Chicago` |
 | `CHECKINS` | When to ring her: `10:00 call; 15:00 call; 19:00 call` (the default). Add days if not daily: `10:00 call sun`. With `TEXTING=on` you can mix in `09:30 text` |
 | `TEXTING` | `on` once your number is registered for texting. Off by default: everything happens by phone call |
-| `REMINDERS` | `08:00 daily: Time for your morning pills; 13:00 tue,thu: Bible study is at 2:00 today` |
 | `NO_CONTACT_ALERT_HOURS` | Tell you if she has been silent this long (default 36, `0` turns it off) |
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_PHONE_NUMBER` | From Twilio. The companion points the number at itself on start-up |
 | `PUBLIC_URL` | The server's public address. Leave it out on Render, Railway or `npm run local`, which supply it |
@@ -119,10 +118,9 @@ With `TEXTING=on` there are two more: `TEXT` sends her a check-in now, and `STAT
 - **Only her number gets through.** Texts and calls from anyone else are ignored, and the server only accepts requests signed by your Twilio account.
 - **Emergencies:** it tells her to call 911 and phones you immediately, reading the message aloud twice (or texts you, with `TEXTING=on`). Save the companion's number in your own phone so you pick up. It cannot call 911 itself, and it is not a medical alert device. If she is at risk of falls, she still needs one.
 - **Scams:** it never asks for money or personal details, tells her not to act on any such request until she has spoken with you, and lets you know.
-- **Medicine:** it relays your reminders exactly and does not give medical advice.
+- **Medicine:** it does not give medical advice, and points her to her doctor or to you.
 - **Nothing behind her back:** the only thing ever passed to you is a safety alert, and the companion tells her when it sends one. If she asks whether her talks are private, it tells her exactly that.
 - **If she doesn't answer,** it tries once more ten minutes later, then waits for the next scheduled call. If she texts the number while texting is off, it rings her back.
-- **If the AI is unreachable,** reminders are still given with their fixed wording.
 - **If she texts STOP** (or UNSUBSCRIBE, CANCEL, END, QUIT) with texting on, phone carriers block further texts to her. The companion tells you, and she can text START to undo it. Calls are unaffected.
 - **A quiet phone line** (she set the phone down) gets one "are you still there?", then a goodbye and a hang-up.
 
@@ -162,7 +160,7 @@ npm test
 ```
 src/persona.js     who the companion is: the system prompt, greetings, daily verses
 src/brain.js       one turn with Claude: streaming, tools (remember, alert_family, end_call)
-src/companion.js   check-ins, reminders, family alerts and commands, by call or text
+src/companion.js   check-ins, family alerts and commands, by call or text
 src/voice.js       phone calls over Twilio ConversationRelay (WebSocket)
 src/scheduler.js   starts conversations on her local clock
 src/server.js      Twilio webhooks: /sms, /voice, /voice/status, /relay/<token>
