@@ -49,7 +49,7 @@ test('a picture she sends is acknowledged as unseen', async () => {
 });
 
 test('the scheduler sends each check-in once, in her time zone', async () => {
-  const { companion, telephony, store, config, anthropic, log } = setup({ script: [{ text: 'Good morning Ruth, I am Grace.' }] });
+  const { companion, telephony, store, config, anthropic, log } = setup({ script: [{ text: 'Good morning Ruth, I am Henry.' }] });
   const scheduler = new Scheduler({ config, store, companion, log });
 
   await scheduler.tick(new Date(MONDAY_0930.getTime() - 60_000)); // 09:29: nothing yet
@@ -90,7 +90,7 @@ test('check-ins do not interrupt a conversation already under way', async () => 
 test('a check-in still goes out when the model is down', async () => {
   const { companion, telephony, store, config, log } = setup({ script: [new Error('down'), new Error('down'), new Error('down')] });
   await new Scheduler({ config, store, companion, log }).tick(MONDAY_0930);
-  assert.equal(telephony.sms[0].body, "Good morning, Ruth. It's Grace, thinking of you. How are you feeling today?");
+  assert.equal(telephony.sms[0].body, "Good morning, Ruth. It's Henry, thinking of you. How are you feeling today?");
 });
 
 test('reminders go out word for word, on their days only', async () => {

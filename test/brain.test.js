@@ -11,7 +11,7 @@ test('history always starts with a user turn and marks new sittings', () => {
   store.addMessage({ channel: 'text', role: 'assistant', text: 'Good morning, Ruth.', ts: t0 });
   store.addMessage({ channel: 'text', role: 'user', text: 'Good morning dear', ts: t0 + 60_000 });
   store.addMessage({ channel: 'text', role: 'user', text: 'Psalm 23 today', ts: t0 + 90_000 });
-  store.addMessage({ channel: 'call', role: 'assistant', text: 'Hello Ruth, it is Grace.', ts: t0 + 5 * HOUR });
+  store.addMessage({ channel: 'call', role: 'assistant', text: 'Hello Ruth, it is Henry.', ts: t0 + 5 * HOUR });
 
   const messages = buildMessages(config, store, { event: 'Time for the evening check-in.' });
   assert.deepEqual(messages.map((m) => m.role), ['user', 'assistant', 'user', 'assistant', 'user']);
@@ -19,7 +19,7 @@ test('history always starts with a user turn and marks new sittings', () => {
   // Her two texts merge into one turn, followed by the marker for the later phone call.
   assert.ok(messages[2].content.startsWith('Good morning dear\n\nPsalm 23 today\n\n<system_event>'));
   assert.match(messages[2].content, /on a phone call\. You reached out to her first\./);
-  assert.equal(messages[3].content, 'Hello Ruth, it is Grace.');
+  assert.equal(messages[3].content, 'Hello Ruth, it is Henry.');
   assert.match(messages[4].content, /^<system_event>Time for the evening check-in/);
 });
 
@@ -64,6 +64,7 @@ test('calls get the end_call tool and the voice model; haiku gets no fallbacks',
   assert.equal(request.fallbacks, undefined);
   assert.ok(request.tools.some((t) => t.name === 'end_call'));
   assert.match(request.system[1].text, /spoken aloud/);
+  assert.match(request.system[1].text, /Your speaking voice is that of a British man/);
 });
 
 test('remember saves a note and the turn continues', async () => {

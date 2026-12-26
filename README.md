@@ -18,7 +18,7 @@ She needs nothing but the phone she already has.
 
 ## Before you start: talk to her
 
-Tell her yourself, before the first message arrives: *"I've set up a helper called Grace who will text and call you. She's a computer program, not a person, but she loves to talk about the Bible. Her number is ..."* Then save the number in her phone under the companion's name so she sees "Grace" when it rings, not an unknown number.
+Tell her yourself, before the first message arrives: *"I've set up a helper called Henry who will text and call you. He's a computer program, not a person, but he loves to talk about the Bible. His number is ..."* Then save the number in her phone under the companion's name so she sees "Henry" when it rings, not an unknown number.
 
 An introduction from you is the difference between a welcome friend and a strange number she has been taught, rightly, not to trust.
 
@@ -50,11 +50,11 @@ If the tone is not right for her, edit `src/persona.js`. It is written in plain 
 
 ## Step 2: give it a phone number
 
-The companion uses [Twilio](https://www.twilio.com) for texting and calling.
+The companion uses [Twilio](https://www.twilio.com) for texting and calling. **[docs/twilio-setup.md](docs/twilio-setup.md) walks through it click by click.** In short:
 
-1. Create a Twilio account and buy a local phone number that supports **Voice** and **SMS**.
-2. **Calls:** in the Twilio Console, under Voice settings, turn on the AI features addendum that **ConversationRelay** requires. (ConversationRelay is the Twilio feature that turns her speech into text and the companion's words into a voice.)
-3. **Texts (US numbers):** carriers require every texting number to be registered before messages are delivered (called *A2P 10DLC* registration, or toll-free verification for an 800 number). Twilio walks you through it; approval can take days to a few weeks. **Phone calls do not need this**, so you can start with calls only (`CHECKINS=10:00 call; 15:00 call`) and add texts once approved.
+1. Create a Twilio account, upgrade it out of the free trial, and buy a local number with **Voice** and **SMS**.
+2. **Calls:** accept Twilio's AI features addendum in the Voice settings. That switches on **ConversationRelay**, the feature that turns her speech into text and the companion's words into a voice.
+3. **Texts (US numbers):** carriers require the number to be registered before texts are delivered (*A2P 10DLC*, as a Sole Proprietor). Approval takes days to a few weeks. **Phone calls do not need this**, so you can start with calls only (`CHECKINS=10:00 call; 15:00 call`) and add texts once approved.
 
 ## Step 3: put it online
 
@@ -84,7 +84,7 @@ All settings are environment variables. `.env.example` has every one with exampl
 |---|---|
 | `MOM_NAME`, `MOM_PHONE` | What to call her, and her mobile number |
 | `FAMILY_NAME`, `FAMILY_RELATION`, `FAMILY_PHONE` | You: your name, "son" or "daughter", and where alerts go |
-| `COMPANION_NAME` | The companion's name (default Grace) |
+| `COMPANION_NAME` | The companion's name (default Henry) |
 | `ABOUT_MOM` | Anything that helps: where she grew up, her church, her late husband's name, grandchildren, favourite hymn |
 | `BIBLE_TRANSLATION` | Default King James Version |
 | `TIMEZONE` | **Her** time zone, e.g. `America/Chicago` |
@@ -94,7 +94,9 @@ All settings are environment variables. `.env.example` has every one with exampl
 | `MAX_CALL_MINUTES` | After this the companion gently wraps up a call (default 45) |
 | `VOICE_PAUSE_MS` | How long she may pause mid-thought before the companion answers (default 700) |
 | `VOICE_MODEL`, `CLAUDE_MODEL` | Which Claude model speaks. See "Voice quality" below |
-| `TTS_PROVIDER`, `TTS_VOICE`, `RELAY_EXTRA_ATTRIBUTES` | Choose the speaking voice and other ConversationRelay options |
+| `TTS_PROVIDER`, `TTS_VOICE`, `TTS_LANGUAGE` | The phone voice. Default: a British man (`Google`, `en-GB-Chirp3-HD-Charon`, `en-GB`). Other voices are listed in [docs/twilio-setup.md](docs/twilio-setup.md#choosing-the-voice) |
+| `LISTEN_LANGUAGE` | The accent *she* speaks with, so she is understood (default `en-US`) |
+| `RELAY_EXTRA_ATTRIBUTES` | Any other ConversationRelay option, as JSON |
 
 ## Your commands
 
@@ -116,6 +118,8 @@ Text these to the companion's number from `FAMILY_PHONE`:
 - **A quiet phone line** (she set the phone down) gets one "are you still there?", then a goodbye and a hang-up.
 
 ## Voice quality
+
+The companion speaks with a British man's voice; [docs/twilio-setup.md](docs/twilio-setup.md#choosing-the-voice) lists others to try.
 
 Phone conversation depends on quick replies. Calls and texts both default to `claude-opus-5-6`. If the pause before the companion speaks feels long, set `VOICE_MODEL=claude-haiku-5-5`, which answers faster. If she is being cut off mid-sentence, raise `VOICE_PAUSE_MS`; ConversationRelay also has its own pause and interruption settings you can pass through `RELAY_EXTRA_ATTRIBUTES`.
 

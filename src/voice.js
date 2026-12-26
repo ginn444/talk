@@ -30,13 +30,15 @@ export class VoiceRelay {
     const attributes = {
       url: `${config.publicUrl.replace(/^http/, 'ws')}/relay/${token}`,
       welcomeGreeting: greeting,
-      language: config.tts.language,
+      // He speaks in one accent and listens for hers: the two are set separately.
+      ttsProvider: config.tts.provider,
+      voice: config.tts.voice,
+      ttsLanguage: config.tts.language,
+      transcriptionLanguage: config.tts.listenLanguage,
       // Names the recogniser would otherwise stumble over.
       hints: [config.mom.name, config.family.name, config.companionName].join(','),
       ...config.tts.extra,
     };
-    if (config.tts.provider) attributes.ttsProvider = config.tts.provider;
-    if (config.tts.voice) attributes.voice = config.tts.voice;
     response.connect().conversationRelay(attributes);
     return response.toString();
   }

@@ -122,7 +122,7 @@ export function loadConfig(env = process.env, { requireTelephony = true } = {}) 
       relation: env.FAMILY_RELATION?.trim() || 'child',
       phone: requireTelephony ? need('FAMILY_PHONE') : (env.FAMILY_PHONE ?? ''),
     },
-    companionName: env.COMPANION_NAME?.trim() || 'Grace',
+    companionName: env.COMPANION_NAME?.trim() || 'Henry',
     bibleTranslation: env.BIBLE_TRANSLATION?.trim() || 'King James Version',
     timezone: env.TIMEZONE?.trim() || 'America/Chicago',
     checkins: parseCheckins(env.CHECKINS ?? '09:30 text; 14:00 call; 19:00 text'),
@@ -133,9 +133,12 @@ export function loadConfig(env = process.env, { requireTelephony = true } = {}) 
     model: env.CLAUDE_MODEL?.trim() || 'claude-opus-5-6',
     voiceModel: env.VOICE_MODEL?.trim() || env.CLAUDE_MODEL?.trim() || 'claude-opus-5-6',
     tts: {
-      provider: env.TTS_PROVIDER?.trim() || '',
-      voice: env.TTS_VOICE?.trim() || '',
-      language: env.VOICE_LANGUAGE?.trim() || 'en-US',
+      // A British man's voice. The voice id belongs to the provider, so change the two together.
+      provider: env.TTS_PROVIDER?.trim() || 'Google',
+      voice: env.TTS_VOICE?.trim() || 'en-GB-Chirp3-HD-Charon',
+      language: env.TTS_LANGUAGE?.trim() || 'en-GB', // the accent the companion speaks in
+      description: env.VOICE_DESCRIPTION?.trim() || 'a British man',
+      listenLanguage: env.LISTEN_LANGUAGE?.trim() || 'en-US', // the accent SHE speaks in
       extra: {},
     },
     twilio: {

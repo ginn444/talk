@@ -61,7 +61,7 @@ test('a text from her is answered; strangers are ignored', async (t) => {
   const stranger = await s.post('/sms', { From: '+15559998888', Body: 'WIN A PRIZE' });
   assert.equal(stranger.status, 200);
 
-  const res = await s.post('/sms', { From: s.config.mom.phone, Body: 'Hello Grace', NumMedia: '0' });
+  const res = await s.post('/sms', { From: s.config.mom.phone, Body: 'Hello Henry', NumMedia: '0' });
   assert.equal(res.status, 200);
   assert.match(await res.text(), /<Response\/>/);
   await sleep(30);
@@ -127,8 +127,13 @@ test('a whole phone call: greeting, conversation, goodbye, hang-up', async (t) =
   const res = await s.post('/voice?purpose=checkin', { From: s.config.twilio.phone, To: s.config.mom.phone, Direction: 'outbound-api' });
   const xml = await res.text();
   assert.match(xml, /<Connect><ConversationRelay /);
-  assert.match(xml, /welcomeGreeting="[^"]*Ruth[^"]*Grace[^"]*"/);
-  assert.match(xml, /language="en-US"/);
+  assert.match(xml, /welcomeGreeting="[^"]*Ruth[^"]*Henry[^"]*"/);
+  // A British man's voice for him, American English recognition for her.
+  assert.match(xml, /ttsProvider="Google"/);
+  assert.match(xml, /voice="en-GB-Chirp3-HD-Charon"/);
+  assert.match(xml, /ttsLanguage="en-GB"/);
+  assert.match(xml, /transcriptionLanguage="en-US"/);
+  assert.equal(/ language=/.test(xml), false);
 
   const call = await s.openRelay(xml);
   assert.equal(s.companion.activeCalls, 1);
