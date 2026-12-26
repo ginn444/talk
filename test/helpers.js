@@ -17,6 +17,7 @@ export function testConfig(overrides = {}) {
     TWILIO_PHONE_NUMBER: '+15550100003',
     PUBLIC_URL: 'https://companion.example',
     TIMEZONE: 'America/Chicago',
+    TEXTING: 'on',
     CHECKINS: '09:30 text; 14:00 call; 19:00 text',
     VOICE_PAUSE_MS: '5',
     ...overrides,
@@ -40,9 +41,15 @@ export function fakeTelephony() {
     async eraseMessageText(sid) {
       this.erased.push(sid);
     },
-    async startCall(to, purpose) {
-      this.calls.push({ to, purpose });
+    spoken: [],
+    async startCall(to, purpose, attempt = 1) {
+      this.calls.push({ to, purpose, ...(attempt > 1 && { attempt }) });
       return `CA${this.calls.length}`;
+    },
+    async speakTo(to, message) {
+      if (this.failSms) throw new Error('carrier down');
+      this.spoken.push({ to, message });
+      return `CA-spoken-${this.spoken.length}`;
     },
   };
 }
@@ -96,7 +103,7 @@ export function fakeAnthropic(script) {
   };
 }
 
-export function setup({ script = [], config = testConfig(), textDebounceMs = 0 } = {}) {
+export function setup({ script = [], config = testConfig(), textDebounceMs = 0, retryCallMs = 20 } = {}) {
   const store = new Store(null);
   const telephony = fakeTelephony();
   const anthropic = fakeAnthropic(script);
@@ -107,6 +114,7 @@ export function setup({ script = [], config = testConfig(), textDebounceMs = 0 }
     store,
     telephony,
     textDebounceMs,
+    retryCallMs,
     log,
     makeBrain: (c) => new Brain({ config, store, anthropic, alertFamily: (a) => c.alertFamily(a), log }),
   });

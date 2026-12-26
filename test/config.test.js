@@ -34,7 +34,7 @@ test('phone numbers are normalised', () => {
 });
 
 test('missing settings are listed together', () => {
-  assert.throws(() => testConfig({ MOM_NAME: '', PUBLIC_URL: '' }), /MOM_NAME, PUBLIC_URL/);
+  assert.throws(() => testConfig({ MOM_NAME: '', PUBLIC_URL: '' }), /PUBLIC_URL, MOM_NAME/);
   assert.throws(() => testConfig({ TIMEZONE: 'Mars/Olympus' }), /TIMEZONE/);
   assert.throws(() => testConfig({ FAMILY_PHONE: '5550100001' }), /different/);
 });

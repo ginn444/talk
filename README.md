@@ -1,30 +1,61 @@
 # A companion for Mom
 
-A kind AI companion that reaches out to an elderly parent by **text message and phone call**, so she never has to remember to open an app. It talks with her about the Bible, tells her she is loved, listens, and keeps the conversation going. It also keeps you in the loop.
+A kind AI companion that **phones** an elderly parent (and can text her too), so she never has to remember to open an app. It talks with her about the Bible, tells her she is loved, listens, and keeps the conversation going. It also keeps you in the loop.
 
 She needs nothing but the phone she already has.
 
 ## What it does
 
-- **Reaches out first.** At the times you choose it texts her or rings her phone. If she doesn't pick up, it sends a short text so she knows who called.
-- **Answers whenever she does.** She can text the number or call it any time and the companion answers.
+- **Reaches out first.** At the times you choose it rings her phone. If she doesn't pick up, it tries once more ten minutes later.
+- **Answers whenever she calls.** She can ring the number any time and the companion answers.
+- **Texting is optional.** Phone calls work straight away. Texting needs a carrier registration, so it is off until you switch it on.
 - **Talks the way she likes.** Scripture in her translation, favourite hymns, memories, plenty of warmth, and one easy question at a time so she always has something to say next.
 - **Is patient with memory.** It never says "you already told me that", never quizzes her, and mentions the day or date gently if she seems unsure.
 - **Remembers her.** It keeps notes (family names, favourite verses, her church) and uses them in later conversations.
-- **Sends your reminders word for word.** "Time for your morning pills" goes out exactly as you wrote it.
+- **Gives your reminders word for word.** "Time for your morning pills" is said exactly as you wrote it.
 - **Keeps her conversations private.** What she says stays between her and the companion. It is not shown to you, not written to logs, and not kept beyond the recent conversation.
-- **Tells you only when she needs help.** If she mentions a fall, feeling ill, being frightened, or someone asking her for money, it tells her it is letting you know, and texts you just that. If she hasn't answered anything in a day and a half, it texts you.
+- **Tells you only when she needs help.** If she mentions a fall, feeling ill, being frightened, or someone asking her for money, it tells her it is letting you know, and phones you to say just that. If she hasn't answered anything in a day and a half, it lets you know.
 - **Is honest.** It introduces itself as a computer companion you arranged. It never pretends to be a person, or you.
 
 ## Before you start: talk to her
 
-Tell her yourself, before the first message arrives: *"I've set up a helper called Henry who will text and call you. He's a computer program, not a person, but he loves to talk about the Bible. His number is ..."* Then save the number in her phone under the companion's name so she sees "Henry" when it rings, not an unknown number.
+Tell her yourself, before the first call: *"I've set up a helper called Henry who will ring you. He's a computer program, not a person, but he loves to talk about the Bible. His number is ..."* Then save the number in her phone under the companion's name so she sees "Henry" when it rings, not an unknown number.
 
 An introduction from you is the difference between a welcome friend and a strange number she has been taught, rightly, not to trust.
 
-## Step 1: try it at your computer (10 minutes, no phone involved)
+## Setting it up
 
-You need [Node.js 22 or newer](https://nodejs.org) and a Claude API key from the [Claude Console](https://platform.claude.com).
+There are three things to get, and then one place to put them.
+
+### 1. A phone number (about 5 minutes)
+
+In [Twilio](https://www.twilio.com), with a paid-up account:
+
+1. Click **Buy a number** and choose a US number with **Voice**. Use her area code if you can.
+2. Open **Communications → Voice → Settings → Privacy & Security**, turn on **Predictive and Generative AI/ML Features Addendum**, and save. This lets the companion speak and listen.
+3. Copy your **Account SID** and **Auth Token** (home page → **API keys & auth tokens**).
+
+That is all you do in Twilio. You do **not** need the texting registration: phone calls work without it. You also don't type any web addresses into Twilio; the companion connects itself to the number when it starts.
+
+[docs/twilio-setup.md](docs/twilio-setup.md) has the same steps with more detail and a troubleshooting table.
+
+### 2. A Claude API key
+
+Create one in the [Claude Console](https://platform.claude.com). This is what the companion thinks with.
+
+### 3. Somewhere for it to run
+
+Pick one.
+
+**A. A small always-on host (recommended).** It keeps going when your computer is off.
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/ginn444/talk)
+
+The button opens a form. Fill in her name and number, yours, the three Twilio values and the Claude key, and press deploy. When the log says *"Connected +1... Calls to that number now reach Henry"*, it is live.
+
+**B. Your own computer.** Nothing is hosted anywhere; her conversations stay on your machine. The computer must stay **on, awake and online**, because that is where her calls are answered.
+
+You need [Node.js 22 or newer](https://nodejs.org) and Cloudflare's free tunnel program (`brew install cloudflared` on a Mac).
 
 ```bash
 npm install
@@ -34,47 +65,23 @@ npm install
 cp .env.example .env
 ```
 
-Open `.env` and fill in `MOM_NAME`, `FAMILY_NAME`, `ABOUT_MOM` and `ANTHROPIC_API_KEY`. Then play the part of your mom:
+Fill in `.env`, then:
 
 ```bash
-npm run chat
+npm run local
 ```
 
-```bash
-npm run chat -- --call
-```
+Leave that window open. It opens a temporary public address, points your Twilio number at it, and starts calling at the times you set. Cloudflare offers these free tunnels for testing, without an uptime promise, so treat this as the way to try it on a real phone and option A as the way to rely on it.
 
-The first is a text conversation, the second shows what would be spoken on a phone call. Nothing is sent to anyone. Try telling it a verse, repeating yourself, saying you fell, or saying someone called asking for gift cards, and watch what it does (a line in grey shows any text that would go to you).
+### Try it on yourself first
 
-If the tone is not right for her, edit `src/persona.js`. It is written in plain English.
+Put **your own** mobile number in `MOM_PHONE` for a day or two. Call the Twilio number and it should answer by name. Let a scheduled call ring through. Switch `MOM_PHONE` to her number when you're happy with how it talks.
 
-## Step 2: give it a phone number
+To rehearse with no phone at all, `npm run chat` lets you type as your mom and see what would be spoken. If the tone is not right for her, edit `src/persona.js`. It is written in plain English.
 
-The companion uses [Twilio](https://www.twilio.com) for texting and calling. **[docs/twilio-setup.md](docs/twilio-setup.md) walks through it click by click.** In short:
+### Adding texting later (optional)
 
-1. Create a Twilio account, upgrade it out of the free trial, and buy a local number with **Voice** and **SMS**.
-2. **Calls:** accept Twilio's AI features addendum in the Voice settings. That switches on **ConversationRelay**, the feature that turns her speech into text and the companion's words into a voice.
-3. **Texts (US numbers):** carriers require the number to be registered before texts are delivered (*A2P 10DLC*, as a Sole Proprietor). Approval takes days to a few weeks. **Phone calls do not need this**, so you can start with calls only (`CHECKINS=10:00 call; 15:00 call`) and add texts once approved.
-
-## Step 3: put it online
-
-It needs to run all day on a server with a public `https://` address and a small disk that survives restarts (for its memory). Any host that runs a Docker container or a Node app will do: Render, Railway and Fly.io are common choices. A `Dockerfile` is included.
-
-1. Create a web service from this repository.
-2. Add a persistent disk mounted at `/data` and set `DATA_DIR=/data`.
-3. Enter every setting from `.env.example` as an environment variable on the host. `PUBLIC_URL` is the address the host gives you.
-4. Make sure the plan is **always on**. Free plans that go to sleep will miss her check-ins.
-
-Then, in the Twilio Console, open your phone number and set:
-
-| When... | Send to | Method |
-|---|---|---|
-| A message comes in | `https://YOUR-ADDRESS/sms` | POST |
-| A call comes in | `https://YOUR-ADDRESS/voice` | POST |
-
-`PUBLIC_URL` must match the address you typed into Twilio exactly. If the server log says it "rejected an unsigned request", that is the first thing to check.
-
-**Test on yourself first.** Put your own mobile number in `MOM_PHONE` (and a second number in `FAMILY_PHONE`) for a few days. Take its calls, text it, hang up on it. Switch `MOM_PHONE` to her number when you're happy.
+US carriers only deliver texts from a registered number. If you want the companion to text her as well, do the one-time registration described in [docs/twilio-setup.md](docs/twilio-setup.md#adding-texting-later-optional), then set `TEXTING=on`.
 
 ## Settings
 
@@ -88,9 +95,12 @@ All settings are environment variables. `.env.example` has every one with exampl
 | `ABOUT_MOM` | Anything that helps: where she grew up, her church, her late husband's name, grandchildren, favourite hymn |
 | `BIBLE_TRANSLATION` | Default King James Version |
 | `TIMEZONE` | **Her** time zone, e.g. `America/Chicago` |
-| `CHECKINS` | When to reach out: `09:30 text; 14:00 call; 19:00 text`. Add days if not daily: `10:00 call sun` |
+| `CHECKINS` | When to ring her: `10:00 call; 15:00 call; 19:00 call` (the default). Add days if not daily: `10:00 call sun`. With `TEXTING=on` you can mix in `09:30 text` |
+| `TEXTING` | `on` once your number is registered for texting. Off by default: everything happens by phone call |
 | `REMINDERS` | `08:00 daily: Time for your morning pills; 13:00 tue,thu: Bible study is at 2:00 today` |
-| `NO_CONTACT_ALERT_HOURS` | Text you if she has been silent this long (default 36, `0` turns it off) |
+| `NO_CONTACT_ALERT_HOURS` | Tell you if she has been silent this long (default 36, `0` turns it off) |
+| `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_PHONE_NUMBER` | From Twilio. The companion points the number at itself on start-up |
+| `PUBLIC_URL` | The server's public address. Leave it out on Render, Railway or `npm run local`, which supply it |
 | `MAX_CALL_MINUTES` | After this the companion gently wraps up a call (default 45) |
 | `VOICE_PAUSE_MS` | How long she may pause mid-thought before the companion answers (default 700) |
 | `VOICE_MODEL`, `CLAUDE_MODEL` | Which Claude model speaks. See "Voice quality" below |
@@ -100,21 +110,20 @@ All settings are environment variables. `.env.example` has every one with exampl
 
 ## Your commands
 
-Text these to the companion's number from `FAMILY_PHONE`:
+Text `CALL` to the companion's number from `FAMILY_PHONE` and it rings her now.
 
-- `CALL` rings her now.
-- `TEXT` sends her a check-in now.
-- `STATUS` tells you when it last heard from her and the last alert it sent.
+With `TEXTING=on` there are two more: `TEXT` sends her a check-in now, and `STATUS` tells you when it last heard from her and the last alert it sent.
 
 ## How it keeps her safe
 
 - **Only her number gets through.** Texts and calls from anyone else are ignored, and the server only accepts requests signed by your Twilio account.
-- **Emergencies:** it tells her to call 911 and texts you immediately. It cannot call 911 itself, and it is not a medical alert device. If she is at risk of falls, she still needs one.
+- **Emergencies:** it tells her to call 911 and phones you immediately, reading the message aloud twice (or texts you, with `TEXTING=on`). Save the companion's number in your own phone so you pick up. It cannot call 911 itself, and it is not a medical alert device. If she is at risk of falls, she still needs one.
 - **Scams:** it never asks for money or personal details, tells her not to act on any such request until she has spoken with you, and lets you know.
 - **Medicine:** it relays your reminders exactly and does not give medical advice.
 - **Nothing behind her back:** the only thing ever passed to you is a safety alert, and the companion tells her when it sends one. If she asks whether her talks are private, it tells her exactly that.
-- **If the AI is unreachable,** scheduled check-ins and reminders still go out with simple fixed wording.
-- **If she texts STOP** (or UNSUBSCRIBE, CANCEL, END, QUIT), phone carriers block further texts to her. The companion tells you, and she can text START to undo it. Calls are unaffected.
+- **If she doesn't answer,** it tries once more ten minutes later, then waits for the next scheduled call. If she texts the number while texting is off, it rings her back.
+- **If the AI is unreachable,** reminders are still given with their fixed wording.
+- **If she texts STOP** (or UNSUBSCRIBE, CANCEL, END, QUIT) with texting on, phone carriers block further texts to her. The companion tells you, and she can text START to undo it. Calls are unaffected.
 - **A quiet phone line** (she set the phone down) gets one "are you still there?", then a goodbye and a hang-up.
 
 ## Voice quality
@@ -129,9 +138,9 @@ Her conversations are hers. The companion is built so that nobody, including you
 
 - **No transcripts for family.** There is no command or page that shows you her conversations. `STATUS` tells you only when she was last in touch and the last safety alert.
 - **Nothing in the logs.** The server log records that a text or call happened, never what was said.
-- **Erased from the phone company's records.** Each text to or from her is blanked in Twilio's message log once it has been delivered, so it cannot be read in the Twilio console. (A text whose delivery the carrier never confirms stays there until Twilio's own retention removes it.) The companion does not record calls.
+- **Erased from the phone company's records.** With texting on, each text to or from her is blanked in Twilio's message log once it has been delivered, so it cannot be read in the Twilio console. (A text whose delivery the carrier never confirms stays there until Twilio's own retention removes it.) The companion does not record calls.
 - **Short memory on purpose.** The server keeps the last 100 messages, so the companion can follow the thread, plus its notes about her (names, favourite hymns and the like). Older conversation is deleted for good.
-- **Safety is the one exception.** If she may be in danger or needs help, the companion tells her it is letting you know, and texts you only what you need in order to help.
+- **Safety is the one exception.** If she may be in danger or needs help, the companion tells her it is letting you know, and tells you only what you need in order to help.
 
 Two things this cannot do for you:
 
@@ -142,7 +151,7 @@ Nothing personal belongs in this repository. Names, numbers and keys live only i
 
 ## What it costs
 
-You pay Twilio for the phone number (a small monthly fee), per text, and per minute of calls (the line plus ConversationRelay), and Anthropic for the conversation itself. Long daily phone calls are the main cost. Check both pricing pages and set a spending limit in each account before going live.
+You pay Twilio for the phone number (a small monthly fee) and per minute of calls (the line plus ConversationRelay), and Anthropic for the conversation itself. Long daily phone calls are the main cost. Check both pricing pages and set a spending limit in each account before going live.
 
 ## For developers
 
@@ -153,11 +162,12 @@ npm test
 ```
 src/persona.js     who the companion is: the system prompt, greetings, daily verses
 src/brain.js       one turn with Claude: streaming, tools (remember, alert_family, end_call)
-src/companion.js   texting, check-ins, reminders, family alerts and commands
+src/companion.js   check-ins, reminders, family alerts and commands, by call or text
 src/voice.js       phone calls over Twilio ConversationRelay (WebSocket)
 src/scheduler.js   starts conversations on her local clock
 src/server.js      Twilio webhooks: /sms, /voice, /voice/status, /relay/<token>
 src/chat.js        the terminal simulator
+src/local.js       runs it on your own computer behind a temporary tunnel
 src/store.js       the JSON file that holds history, notes and schedule state
 ```
 

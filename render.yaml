@@ -1,0 +1,37 @@
+# One-click hosting on Render (https://render.com). The "Deploy to Render" button
+# in the README reads this file and asks for the values marked "sync: false".
+services:
+  - type: web
+    name: companion
+    runtime: docker
+    plan: starter            # always on; free plans go to sleep and would miss her calls
+    healthCheckPath: /health
+    disk:
+      name: companion-memory
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: DATA_DIR
+        value: /data
+      - key: MOM_NAME
+        sync: false
+      - key: MOM_PHONE
+        sync: false
+      - key: ABOUT_MOM
+        sync: false
+      - key: FAMILY_NAME
+        sync: false
+      - key: FAMILY_RELATION
+        sync: false
+      - key: FAMILY_PHONE
+        sync: false
+      - key: TIMEZONE
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: TWILIO_ACCOUNT_SID
+        sync: false
+      - key: TWILIO_AUTH_TOKEN
+        sync: false
+      - key: TWILIO_PHONE_NUMBER
+        sync: false

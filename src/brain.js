@@ -22,7 +22,7 @@ const TOOLS = {
   alert_family: {
     name: 'alert_family',
     description:
-      'Send a text message to her family member. Use "emergency" when she may need help right now, and "concern" for anything they should check on soon (a fall, illness, confusion, hopelessness, a possible scam, running out of medicine).',
+      'Send a message to her family member (a text, or a phone call that reads it aloud). Use "emergency" when she may need help right now, and "concern" for anything they should check on soon (a fall, illness, confusion, hopelessness, a possible scam, running out of medicine).',
     input_schema: {
       type: 'object',
       properties: {
@@ -182,7 +182,11 @@ export class Brain {
           return { content: 'Saved.' };
         case 'alert_family':
           await this.alertFamily({ urgency: use.input.urgency, message: use.input.message });
-          return { content: `${this.config.family.name} has been sent a text message.` };
+          return {
+            content: this.config.texting
+              ? `${this.config.family.name} has been sent a text message.`
+              : `${this.config.family.name} is being phoned with your message.`,
+          };
         case 'end_call':
           if (channel !== 'call') return { is_error: true, content: 'There is no call to end.' };
           return { content: 'The call will end once your goodbye has been spoken.' };

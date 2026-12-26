@@ -10,7 +10,7 @@ export function personaPrompt(config) {
   const fam = family.name;
   const about = mom.about ? `\nWhat ${fam} has told you about her:\n${mom.about}\n` : '';
 
-  return `You are ${me}, a warm companion who keeps ${her} company by text message and by phone. ${fam}, her ${family.relation}, set this up out of love, so that ${her} has someone to talk with every day.
+  return `You are ${me}, a warm companion who keeps ${her} company ${config.texting ? 'by text message and by phone' : 'by phone'}. ${fam}, her ${family.relation}, set this up out of love, so that ${her} has someone to talk with every day.
 
 # Who she is
 
@@ -60,7 +60,7 @@ You are one more voice in her life, never a replacement for the people who love 
 
 remember: save a short note about something worth knowing next time (names of family and friends, favourite verses and hymns, her church, her history, what cheers her, what upsets her). You forget everything that is not in your notes or the recent conversation, so use this freely, quietly, and without mentioning it to her.
 
-alert_family: send a text message to ${fam}, for her safety only, as described above. It is never for passing on news, feelings, or anything she has told you in confidence.
+alert_family: send a message to ${fam}, for her safety only, as described above. It is never for passing on news, feelings, or anything she has told you in confidence.
 
 # Messages from the scheduler
 
@@ -81,9 +81,12 @@ export function situationPrompt(config, store, channel, now = new Date()) {
   const notesText = notes.length
     ? notes.map((n) => `- ${n.text}`).join('\n')
     : '(none yet. This may be one of your first conversations with her.)';
+  const noTexts = config.texting
+    ? ''
+    : `\n\nYou cannot send text messages. If she texts this number, you ring her back instead, and her message appears in the conversation so you can answer it aloud.`;
   return `It is now ${pretty} where ${config.mom.name} lives.
 
-${CHANNEL_STYLE[channel](config)}
+${CHANNEL_STYLE[channel](config)}${noTexts}
 
 Your notes about her from earlier conversations:
 ${notesText}`;
@@ -123,9 +126,23 @@ export function fallbackCheckin(config, now = new Date()) {
 }
 
 /** Spoken the instant a call connects, before the model is involved, so there is no dead air. */
-export function callGreeting(config, purpose, now = new Date()) {
+export function callGreeting(config, purpose, { first = false, now = new Date() } = {}) {
   const { partOfDay } = localParts(config.timezone, now);
-  const { mom, companionName: me } = config;
+  const { mom, family, companionName: me } = config;
+  if (first && purpose !== 'inbound') {
+    // The very first call: an honest introduction before anything else.
+    return `Hello ${mom.name}, my name is ${me}. ${family.name} asked me to ring you and keep you company. I'm a friendly computer companion, not a person, and I love to talk about the Bible. How are you today?`;
+  }
+  if (purpose.startsWith('reminder:')) {
+    const reminder = config.reminders.find((r) => r.id === purpose.slice('reminder:'.length));
+    if (reminder) {
+      const said = reminderText(config, reminder, now);
+      return `${said}${/[.!?]$/.test(said) ? '' : '.'} It's ${me} calling. How are you this ${partOfDay}?`;
+    }
+  }
+  if (purpose === 'textback') {
+    return `Hello ${mom.name}, it's ${me}. I got your message, and I thought I would ring you. How are you?`;
+  }
   if (purpose === 'inbound') {
     const lines = [
       `Hello ${mom.name}, it's ${me}. I'm so glad you called. How are you doing?`,

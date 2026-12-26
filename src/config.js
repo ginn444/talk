@@ -111,7 +111,18 @@ export function loadConfig(env = process.env, { requireTelephony = true } = {}) 
     return v ?? '';
   };
 
+  // Texting a US mobile from software needs carrier registration; phone calls do not.
+  // So calls are the default, and texting is switched on once that registration is done.
+  const texting = /^(on|true|yes|1)$/i.test(env.TEXTING?.trim() ?? '');
+  // Hosts such as Render and Railway tell the app its own address, so it need not be typed in.
+  const publicUrl =
+    env.PUBLIC_URL?.trim() ||
+    env.RENDER_EXTERNAL_URL?.trim() ||
+    (env.RAILWAY_PUBLIC_DOMAIN?.trim() ? `https://${env.RAILWAY_PUBLIC_DOMAIN.trim()}` : '');
+  if (requireTelephony && !publicUrl) missing.push('PUBLIC_URL');
+
   const config = {
+    texting,
     mom: {
       name: need('MOM_NAME'),
       phone: requireTelephony ? need('MOM_PHONE') : (env.MOM_PHONE ?? ''),
@@ -125,7 +136,7 @@ export function loadConfig(env = process.env, { requireTelephony = true } = {}) 
     companionName: env.COMPANION_NAME?.trim() || 'Henry',
     bibleTranslation: env.BIBLE_TRANSLATION?.trim() || 'King James Version',
     timezone: env.TIMEZONE?.trim() || 'America/Chicago',
-    checkins: parseCheckins(env.CHECKINS ?? '09:30 text; 14:00 call; 19:00 text'),
+    checkins: parseCheckins(env.CHECKINS ?? (texting ? '09:30 text; 14:00 call; 19:00 text' : '10:00 call; 15:00 call; 19:00 call')),
     reminders: parseReminders(env.REMINDERS ?? ''),
     noContactAlertHours: number(env, 'NO_CONTACT_ALERT_HOURS', 36),
     maxCallMinutes: number(env, 'MAX_CALL_MINUTES', 45),
@@ -146,7 +157,7 @@ export function loadConfig(env = process.env, { requireTelephony = true } = {}) 
       authToken: requireTelephony ? need('TWILIO_AUTH_TOKEN') : '',
       phone: requireTelephony ? need('TWILIO_PHONE_NUMBER') : '',
     },
-    publicUrl: (requireTelephony ? need('PUBLIC_URL') : (env.PUBLIC_URL ?? '')).replace(/\/+$/, ''),
+    publicUrl: publicUrl.replace(/\/+$/, ''),
     port: number(env, 'PORT', 3000),
     dataDir: env.DATA_DIR?.trim() || './data',
   };
@@ -162,6 +173,9 @@ export function loadConfig(env = process.env, { requireTelephony = true } = {}) 
       throw new ConfigError('RELAY_EXTRA_ATTRIBUTES must be JSON, e.g. {"interruptSensitivity":"low"}');
     }
   }
+
+  // With texting off, every check-in is a phone call.
+  if (!texting) for (const item of config.checkins) item.channel = 'call';
 
   assertTimeZone(config.timezone);
   config.mom.phone = normalizePhone(config.mom.phone, 'MOM_PHONE');

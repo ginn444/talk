@@ -1,8 +1,8 @@
 // Try the companion in a terminal before any phone is involved.
 // You play your mom; nothing is texted, called, or saved.
 //
-//   npm run chat             texting style
-//   npm run chat -- --call   phone-call style (what would be spoken aloud)
+//   npm run chat             phone-call style: what would be spoken aloud
+//   npm run chat -- --text   texting style (the default once TEXTING=on)
 //
 // Commands while chatting:  /checkin  /notes  /quit
 
@@ -24,7 +24,9 @@ try {
   process.exit(1);
 }
 
-const channel = process.argv.includes('--call') ? 'call' : 'text';
+// Practise the way she will actually be reached: calls unless texting is switched on.
+const wantsCall = process.argv.includes('--call') || (!config.texting && !process.argv.includes('--text'));
+const channel = wantsCall ? 'call' : 'text';
 const store = new Store(null);
 const me = config.companionName;
 const dim = (s) => `\x1b[2m${s}\x1b[0m`;
@@ -36,6 +38,10 @@ const telephony = {
     return 'simulated';
   },
   async startCall() {
+    return 'simulated';
+  },
+  async speakTo(to, message) {
+    console.log(dim(`\n[PHONE CALL TO ${config.family.name.toUpperCase()}] ${message}`));
     return 'simulated';
   },
 };
@@ -74,7 +80,7 @@ function explain(err) {
 
 try {
   if (channel === 'call') {
-    const greeting = callGreeting(config, 'checkin');
+    const greeting = callGreeting(config, 'checkin', { first: true });
     store.addMessage({ channel, role: 'assistant', text: greeting });
     console.log(`${me}: ${greeting}`);
   } else {

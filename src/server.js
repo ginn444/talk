@@ -75,7 +75,9 @@ export function createApp({ config, store, telephony, companion, relay, log = co
   app.post('/voice/status', fromTwilio, (req, res) => {
     if (UNANSWERED.has(req.body.CallStatus)) {
       log(`[call] not answered (${req.body.CallStatus})`);
-      companion.callNotAnswered().catch((err) => log(`[error] missed-call text failed: ${err.message}`));
+      companion
+        .callNotAnswered(String(req.query.purpose || 'checkin'), Number(req.query.attempt) || 1)
+        .catch((err) => log(`[error] missed-call follow-up failed: ${err.message}`));
     }
     res.sendStatus(204);
   });
@@ -96,7 +98,7 @@ export function createApp({ config, store, telephony, companion, relay, log = co
   return { app, server, wss };
 }
 
-async function main() {
+export async function main() {
   loadEnvFile();
   let config;
   try {
@@ -130,6 +132,15 @@ async function main() {
     console.log(`${config.companionName} is up for ${config.mom.name} on port ${config.port} (${config.timezone}).`);
     console.log(`Check-ins: ${config.checkins.map((c) => `${c.time} ${c.channel}`).join(', ') || 'none'}`);
     console.log(`Reminders: ${config.reminders.map((r) => `${r.time} "${r.text}"`).join(', ') || 'none'}`);
+    console.log(`Texting: ${config.texting ? 'on' : 'off (phone calls only)'}`);
+    // Wire the Twilio number to this server ourselves, then start reaching out.
+    telephony
+      .connectNumber()
+      .then(() => console.log(`Connected ${config.twilio.phone} to ${config.publicUrl}. Calls to that number now reach ${config.companionName}.`))
+      .catch((err) => {
+        console.error(`\nCould not connect the Twilio number automatically: ${err.message}`);
+        console.error(`Check TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN and TWILIO_PHONE_NUMBER, or set the number's webhooks by hand (docs/twilio-setup.md).\n`);
+      });
     scheduler.start();
   });
 

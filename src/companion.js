@@ -5,6 +5,7 @@ import { checkinEvent, fallbackCheckin, reminderText, sanitizeInbound } from './
 import { shortStamp } from './time.js';
 
 const RECENT_CHAT_MS = 30 * 60 * 1000;
+const RETRY_CALL_MS = 10 * 60 * 1000;
 const OPT_OUT = /^\s*(stop|stopall|unsubscribe|cancel|end|quit)\s*[.!]?\s*$/i;
 const SMS_MAX = 1500; // one message can carry about 1600 characters
 
@@ -35,12 +36,13 @@ export class Companion {
    * @param {(companion: Companion) => import('./brain.js').Brain} deps.makeBrain
    * @param {number} [deps.textDebounceMs]  wait this long for follow-up texts before answering
    */
-  constructor({ config, store, telephony, makeBrain, textDebounceMs = 4000, log = console.log }) {
+  constructor({ config, store, telephony, makeBrain, textDebounceMs = 4000, retryCallMs = RETRY_CALL_MS, log = console.log }) {
     this.config = config;
     this.store = store;
     this.telephony = telephony;
     this.log = log;
     this.textDebounceMs = textDebounceMs;
+    this.retryCallMs = retryCallMs;
     this.brain = makeBrain(this);
     this.activeCalls = 0;
     this.replyTimer = null;
@@ -55,7 +57,13 @@ export class Companion {
     const body = `${label}: ${message} (from ${companionName}, her companion)`;
     this.store.addAlert({ urgency, message });
     this.log(`[alert:${urgency}] sent to family`);
-    await this.telephony.sendSms(family.phone, body);
+    if (this.config.texting) {
+      await this.telephony.sendSms(family.phone, body);
+    } else {
+      // Without texting, ring them and say it.
+      const kind = urgency === 'emergency' ? 'an urgent message' : 'a message';
+      await this.telephony.speakTo(family.phone, `This is ${companionName}, ${mom.name}'s companion, with ${kind} about ${mom.name}. ${message}`);
+    }
   }
 
   // ---- texting her ----
@@ -74,7 +82,7 @@ export class Companion {
       text = `${text}\n<system_event>She attached ${numMedia} picture(s), which you cannot see. Tell her so kindly and ask her to describe it.</system_event>`.trim();
     }
     if (!text) return;
-    if (OPT_OUT.test(text)) {
+    if (this.config.texting && OPT_OUT.test(text)) {
       // Carriers treat these words as "unsubscribe" and block our texts until she sends START.
       this.log('[text] she sent an opt-out keyword; texts to her are now blocked by the carrier');
       this.alertFamily({
@@ -96,6 +104,13 @@ export class Companion {
   async #replyByText() {
     // Skip if a reply has already covered her latest message.
     if (this.store.recentMessages(1)[0]?.role !== 'user') return;
+    if (!this.config.texting) {
+      // We cannot text back, so ring her. Her message is in the record for the call to pick up.
+      if (this.activeCalls === 0) {
+        await this.callMom('textback').catch((err) => this.log(`[error] could not ring her back: ${err.message}`));
+      }
+      return;
+    }
     let reply;
     try {
       ({ text: reply } = await this.brain.respond({ channel: 'text' }));
@@ -142,19 +157,39 @@ export class Companion {
   }
 
   async runReminder(reminder, now = new Date()) {
+    if (!this.config.texting) {
+      if (this.activeCalls > 0) {
+        // She is on the phone with us right now: wait until that call is over.
+        setTimeout(() => {
+          this.runReminder(reminder).catch((err) => this.log(`[error] reminder failed: ${err.message}`));
+        }, this.retryCallMs).unref?.();
+        return;
+      }
+      // Spoken as the first words of a call, exactly as written.
+      await this.callMom(`reminder:${reminder.id}`);
+      return;
+    }
     await this.textMom(reminderText(this.config, reminder, now));
   }
 
-  async callMom(purpose = 'checkin') {
-    const sid = await this.telephony.startCall(this.config.mom.phone, purpose);
+  async callMom(purpose = 'checkin', attempt = 1) {
+    const sid = await this.telephony.startCall(this.config.mom.phone, purpose, attempt);
     this.store.state.lastOutboundAt = Date.now();
     this.store.save();
     this.log(`[call → ${this.config.mom.name}] ${purpose} (${sid})`);
   }
 
-  /** A call we placed was not picked up: leave a friendly text so she knows who it was. */
-  async callNotAnswered() {
+  /** A call we placed was not picked up: text her so she knows who it was, or try once more later. */
+  async callNotAnswered(purpose = 'checkin', attempt = 1) {
     const { mom, companionName } = this.config;
+    if (!this.config.texting) {
+      if (attempt >= 2) return; // twice is enough; the next scheduled call will try again
+      setTimeout(() => {
+        if (this.heardFromHerRecently()) return;
+        this.callMom(purpose, attempt + 1).catch((err) => this.log(`[error] second call failed: ${err.message}`));
+      }, this.retryCallMs).unref?.();
+      return;
+    }
     await this.textMom(
       `Hello ${mom.name}, it's ${companionName}. I tried to call you just now. No need to worry! Call me back at this number or send me a message whenever you like.`,
     );
@@ -182,11 +217,16 @@ export class Companion {
   async receiveFamilyText(body) {
     const { mom, family, companionName } = this.config;
     const command = (body ?? '').trim().toLowerCase();
-    const reply = (text) => this.telephony.sendSms(family.phone, text);
+    // With texting off we can still receive a command, just not answer it in writing.
+    const reply = async (text) => {
+      if (this.config.texting) await this.telephony.sendSms(family.phone, text);
+    };
     try {
       if (command === 'call') {
         await this.callMom('checkin');
         await reply(`Calling ${mom.name} now.`);
+      } else if (command === 'text' && !this.config.texting) {
+        this.log('[family] TEXT ignored: texting is off');
       } else if (command === 'text') {
         if (this.heardFromHerRecently()) {
           await reply(`${mom.name} is chatting with me right now, so I did not interrupt.`);

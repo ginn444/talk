@@ -10,6 +10,7 @@
   "scripts": {
     "start": "node src/server.js",
     "chat": "node src/chat.js",
+    "local": "node src/local.js",
     "test": "node --test \"test/*.test.js\""
   },
   "dependencies": {

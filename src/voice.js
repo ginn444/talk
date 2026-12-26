@@ -22,7 +22,7 @@ export class VoiceRelay {
   /** TwiML that connects an answered call to our WebSocket and speaks the first hello. */
   twiml(purpose) {
     const { config } = this;
-    const greeting = callGreeting(config, purpose);
+    const greeting = callGreeting(config, purpose, { first: this.companion.store.state.messages.length === 0 });
     const token = randomBytes(24).toString('hex');
     this.tokens.set(token, { purpose, greeting, expires: Date.now() + TOKEN_TTL_MS });
 
